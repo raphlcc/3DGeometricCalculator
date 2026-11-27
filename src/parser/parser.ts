@@ -6,6 +6,7 @@ import { Symbol, Production } from "./grammar";
 type Item = {
   production: Production;
   dotPosition: number;
+  lookahead: Terminal;
 };
 
 type State = {
@@ -52,7 +53,7 @@ class Parser {
         kind: "non-terminal",
       },
       right: [grammar.startSymbol],
-      reduce: () => {},
+      reduce: () => { },
     };
     this.firstProduction.left.produtions = [this.firstProduction];
 
@@ -190,7 +191,7 @@ class Parser {
       {
         id: 0,
         items: this.closure([
-          { production: this.firstProduction, dotPosition: 0 },
+          { production: this.firstProduction, dotPosition: 0, lookahead: END_MARKER },
         ]),
         goto: new Map(),
       },
@@ -203,7 +204,7 @@ class Parser {
         const gotoResult = this.gotoFunc(state.items, symbol);
 
         const foundState = this.findState(canonicalSetsAutomaton, gotoResult);
- 
+
         if (foundState) {
           state.goto.set(symbol, foundState.id);
           continue;
@@ -281,18 +282,25 @@ class Parser {
       }
 
       for (const production of symbolAfterDot.produtions) {
-        if (
-          closureSet.find(item => item.production === production && item.dotPosition === 0)
-        ) {
-          continue;
-        }
+        const wordAfterDot = item.production.right.slice(item.dotPosition + 1);
 
-        const newItem: Item = {
-          production,
-          dotPosition: 0,
-        };
-        closureSet.push(newItem);
-        itemsStack.push(newItem);  
+        for (const terminal of this.first(wordAfterDot)) {
+          const itemAlreadyInSet = closureSet.find(
+            item => item.production === production && item.dotPosition === 0 && item.lookahead === terminal
+          );
+
+          if (itemAlreadyInSet) {
+            continue;
+          }
+
+          const newItem: Item = {
+            production,
+            dotPosition: 0,
+            lookahead: terminal,
+          };
+          closureSet.push(newItem);
+          itemsStack.push(newItem);
+        }
       }
     }
     return closureSet;
