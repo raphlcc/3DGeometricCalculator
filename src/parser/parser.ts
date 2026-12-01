@@ -283,6 +283,7 @@ class Parser {
 
       for (const production of symbolAfterDot.produtions) {
         const wordAfterDot = item.production.right.slice(item.dotPosition + 1);
+        wordAfterDot.push(item.lookahead);
 
         for (const terminal of this.first(wordAfterDot)) {
           const itemAlreadyInSet = closureSet.find(
